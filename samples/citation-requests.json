@@ -1,0 +1,10 @@
+[
+  {"name":"claim","method":"POST","path":"/shift","status":200,"body":{"shift_id":"day","action":"claim","recording_id":"river"}},
+  {"name":"draft","method":"POST","path":"/drafts","status":201,"body":{"recording_id":"river","segments":[{"segment_id":"S","source":{"start_ms":0,"end_ms":4},"words":["桥"]},{"segment_id":"T","source":{"start_ms":4,"end_ms":8},"words":[]}]}},
+  {"name":"record","method":"POST","path":"/save","status":201,"body":{"draft_id":1,"base_revision":1,"edits":[{"op":"record","segment_id":"T","at":0,"words":["桥"]}]}},
+  {"name":"current","method":"GET","path":"/draft?draft_id=1","status":200},
+  {"name":"first","method":"POST","path":"/issue","status":201,"body":{"draft_id":1,"revision":1}},
+  {"name":"both","method":"POST","path":"/issue","status":201,"body":{"draft_id":1,"revision":2}},
+  {"name":"receive","method":"POST","path":"/shift","status":200,"body":{"shift_id":"evening","action":"receive","bundle_id":1}},
+  {"name":"receipt","method":"GET","path":"/receipt?bundle_id=1","status":200}
+]

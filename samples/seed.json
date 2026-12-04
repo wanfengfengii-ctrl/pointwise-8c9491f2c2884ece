@@ -1,0 +1,7 @@
+{
+  "recording_manifest": "recordings.json",
+  "shifts": [
+    {"shift_id": "day", "label": "日班"},
+    {"shift_id": "evening", "label": "晚班"}
+  ]
+}

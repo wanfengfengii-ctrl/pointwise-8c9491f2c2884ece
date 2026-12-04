@@ -1,0 +1,11 @@
+[
+  {
+    "recording_id": "river",
+    "duration_ms": 3000,
+    "source": "oral-archive:river-interview-A",
+    "windows": {
+      "开场": {"start_ms": 0, "end_ms": 1200},
+      "后段": {"start_ms": 1200, "end_ms": 3000}
+    }
+  }
+]

@@ -1,0 +1,15 @@
+[
+  {"name":"claim","method":"POST","path":"/shift","status":200,"body":{"shift_id":"day","action":"claim","recording_id":"river"}},
+  {"name":"intake","method":"GET","path":"/shift?shift_id=day","status":200},
+  {"name":"draft","method":"POST","path":"/drafts","status":201,"body":{"recording_id":"river","segments":[{"segment_id":"S1","source":{"window":"开场"},"words":["桥","灯","石"]},{"segment_id":"S2","source":{"window":"后段"},"words":["桥","岸"]}]}},
+  {"name":"listen","method":"GET","path":"/listen?recording_id=river&start_ms=1200&end_ms=3000","status":200},
+  {"name":"edit","method":"POST","path":"/save","status":201,"body":{"draft_id":1,"base_revision":1,"edits":[{"op":"move","segment_id":"S1","start":1,"end":2,"to_segment_id":"S2","at":1},{"op":"record","segment_id":"S1","at":1,"words":["灯"]}]}},
+  {"name":"note","method":"POST","path":"/note","status":201,"body":{"draft_id":1,"base_revision":1,"segment_id":"S1","start":0,"end":2,"comment":"回听桥与灯","required":true}},
+  {"name":"live","method":"GET","path":"/draft?draft_id=1","status":200},
+  {"name":"blocked","method":"POST","path":"/issue","status":409,"body":{"draft_id":1,"revision":2}},
+  {"name":"resolve","method":"POST","path":"/resolve","status":200,"body":{"note_id":1,"result":"confirmed"}},
+  {"name":"issue","method":"POST","path":"/issue","status":201,"body":{"draft_id":1,"revision":2}},
+  {"name":"receive","method":"POST","path":"/shift","status":200,"body":{"shift_id":"evening","action":"receive","bundle_id":1}},
+  {"name":"receipt","method":"GET","path":"/receipt?bundle_id=1","status":200},
+  {"name":"done","method":"GET","path":"/shift?shift_id=day","status":200}
+]
