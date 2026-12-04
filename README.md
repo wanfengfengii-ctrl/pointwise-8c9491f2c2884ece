@@ -37,8 +37,11 @@ POST 使用 UTF-8 `application/json` 对象，最多 1 MiB。GET 使用查询参
 | `GET /note` | `note_id`。返回原选区、办理状态及当前落点。 |
 | `GET /pending` | `draft_id`。返回仍待核的原意见。 |
 | `POST /resolve` | `note_id`、`result`。结果为 `confirmed` 或 `corrected`，同一结果重试返回同一办理结果。 |
-| `POST /issue` | `draft_id`、`revision`。返回新固定件、`bundle_id` 和 `first_issue_id`。每次成功签发生成一个件号。 |
+| `POST /issue` | `draft_id`、`revision`。返回新固定件、`bundle_id` 和 `first_issue_id`。每次成功签发生成一个件号。可另传 `citation_id`、`citation_epoch` 作带号签发，见 CITATIONS.md。 |
 | `GET /receipt` | `bundle_id`。原样复领固定件。 |
+| `POST /citations` | `draft_id`、`base_revision`、两个不同 `occurrence_ids`。每稿登记一组共用引文号，见 CITATIONS.md。 |
+| `POST /citation-splits` | `citation_id`。返回拆分裁定后的引文信息，重复拆分取原裁定。 |
+| `GET /citations` | 仅传 `citation_id` 或原共用 `short_code`。查号不改变状态。 |
 
 录音区间使用整数毫秒，采用 `[start_ms,end_ms)`。允许结束等于录音总时长。稿段的 `source` 选择器可传 `window` 或一对毫秒边界，可附与稿件一致的 `recording_id`。一个词出现保存其录入时的段级出处。
 

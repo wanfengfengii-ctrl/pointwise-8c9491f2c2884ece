@@ -1,0 +1,12 @@
+[
+  {"name": "claim", "method": "POST", "path": "/shift", "status": 200, "body": {"shift_id": "day", "action": "claim", "recording_id": "river"}},
+  {"name": "draft", "method": "POST", "path": "/drafts", "status": 201, "body": {"recording_id": "river", "segments": [{"segment_id": "S", "source": {"start_ms": 0, "end_ms": 4}, "words": ["桥"]}, {"segment_id": "T", "source": {"start_ms": 4, "end_ms": 8}, "words": []}]}},
+  {"name": "record", "method": "POST", "path": "/save", "status": 201, "body": {"draft_id": 1, "base_revision": 1, "edits": [{"op": "record", "segment_id": "T", "at": 0, "words": ["桥"]}]}},
+  {"name": "register", "method": "POST", "path": "/citations", "status": 201, "body": {"draft_id": 1, "base_revision": 2, "occurrence_ids": ["1:1", "2:1"]}},
+  {"name": "first", "method": "POST", "path": "/issue", "status": 201, "body": {"draft_id": 1, "revision": 1, "citation_id": 1, "citation_epoch": 1}},
+  {"name": "split", "method": "POST", "path": "/citation-splits", "status": 200, "body": {"citation_id": 1}},
+  {"name": "current", "method": "GET", "path": "/citations?citation_id=1", "status": 200},
+  {"name": "relabel", "method": "POST", "path": "/issue", "status": 201, "body": {"draft_id": 1, "revision": 2, "citation_id": 1, "citation_epoch": 1}},
+  {"name": "receipt", "method": "GET", "path": "/receipt?bundle_id=1", "status": 200},
+  {"name": "receive", "method": "POST", "path": "/shift", "status": 200, "body": {"shift_id": "evening", "action": "receive", "bundle_id": 1}}
+]

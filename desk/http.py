@@ -10,6 +10,14 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
+from citations.errors import CitationConflict
+from citations.service import (
+    initialize_citations,
+    initialize_policy,
+    read_citation,
+    register_citation,
+    split_citation,
+)
 from desk.assign import claim_intake, initialize_shifts, seed_shifts
 from desk.history import read_shift_history
 from desk.inbox import get_inbox
@@ -53,6 +61,8 @@ def initialize_service(db_path, seed_path=DEFAULT_SEED):
         initialize_revisions(db)
         initialize_annotations(db)
         initialize_archive(db)
+        initialize_citations(db)
+        initialize_policy(db, seed.get('stale_issue_policy'))
         initialize_shifts(db)
         initialize_receipts(db)
         return {
@@ -100,8 +110,14 @@ def _write_request(db, path, data):
             _fields(data, ('note_id', 'result'))
             return 200, resolve_note(db, **data)
         case '/issue':
-            _fields(data, ('draft_id', 'revision'))
+            _fields(data, ('draft_id', 'revision'), ('citation_id', 'citation_epoch'))
             return 201, issue_bundle(db, **data)
+        case '/citations':
+            _fields(data, ('draft_id', 'base_revision', 'occurrence_ids'))
+            return 201, register_citation(db, **data)
+        case '/citation-splits':
+            _fields(data, ('citation_id',))
+            return 200, split_citation(db, **data)
         case '/shift':
             return 200, _shift_action(db, data)
         case _:
@@ -127,6 +143,9 @@ def _read_request(db, path, data):
         case '/receipt':
             _fields(data, ('bundle_id',))
             return get_bundle(db, data['bundle_id'])
+        case '/citations':
+            _fields(data, (), ('citation_id', 'short_code'))
+            return read_citation(db, data.get('citation_id'), data.get('short_code'))
         case '/shift':
             _fields(data, ('shift_id',), ('view',))
             match data.get('view', 'inbox'):
@@ -152,7 +171,7 @@ def dispatch_request(db, method, path, data):
 
 def _query_fields(query):
     data = {}
-    integer_fields = {'draft_id', 'revision', 'note_id', 'bundle_id', 'start_ms', 'end_ms'}
+    integer_fields = {'draft_id', 'revision', 'note_id', 'bundle_id', 'citation_id', 'start_ms', 'end_ms'}
     for name, values in parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=16).items():
         if len(values) != 1:
             raise ValueError(f'查询字段 {name} 只能出现一次')
@@ -205,6 +224,8 @@ class DeskRequestHandler(BaseHTTPRequestHandler):
                 status, body = dispatch_request(db, method, url.path, data)
         except HandoffBlocked as error:
             self._error(409, 'required_notes_pending', str(error), note_ids=error.note_ids)
+        except CitationConflict as error:
+            self._error(409, error.code, str(error), **error.details)
         except RevisionConflict as error:
             self._error(409, 'stale_revision', str(error), current_revision=error.current_revision)
         except ResolutionConflict as error:
@@ -306,6 +327,54 @@ def _run_demo():
         'oracle': '手工点数两个存续原词在编辑后稿次的段号及左右词位',
     }
     print('POINTWISE_SCENARIO ' + json.dumps(evidence, ensure_ascii=False))
+    _run_citation_demo()
+
+
+def _run_citation_demo():
+    steps = json.loads((SAMPLES / 'citation-demo.json').read_text(encoding='utf-8'))
+    results = {}
+    with TemporaryDirectory(prefix='oral-citation-demo-') as folder:
+        with running_service(Path(folder) / 'desk.sqlite3') as origin:
+            for step in steps:
+                result = _demo_request(origin, step)
+                results[step['name']] = result
+                print(json.dumps({'step': step['name'], 'result': result}, ensure_ascii=False))
+    registered = results['register']
+    shared = registered['short_code']
+    split = results['split']
+    first = results['first']
+    relabel = results['relabel']
+    [signed] = first['manuscript']['citations']
+    if (signed['occurrence_id'], signed['short_code'], signed['source']['start_ms'],
+            signed['source']['end_ms']) != ('1:1', shared, 0, 4):
+        raise RuntimeError('首稿带号校样应只含 0–4 毫秒的桥及共用号')
+    if split['old_code_status'] != 'retained':
+        raise RuntimeError('只签过一处的旧号应留给该处')
+    if results['current'] != split:
+        raise RuntimeError('拆分后的现用号应与裁定一致')
+    retained, relabeled = split['citations']
+    if retained['short_code'] != shared or relabeled['short_code'] == shared:
+        raise RuntimeError('拆分后应有一处沿用旧号、另一处换新号')
+    [change] = relabel['manuscript']['citation_changes']
+    if (change['occurrence_id'], change['old_short_code'], change['new_short_code']) != (
+            relabeled['occurrence_id'], shared, relabeled['short_code']):
+        raise RuntimeError('换号清单与裁定不一致')
+    if [label['short_code'] for label in relabel['manuscript']['citations']] != [
+            label['short_code'] for label in split['citations']]:
+        raise RuntimeError('换号签发应采用现用号')
+    if results['receipt'] != first or results['receive']['bundle_id'] != first['bundle_id']:
+        raise RuntimeError('复领或签收没有对应首稿交审件')
+    evidence = {
+        'case_id': 'V9',
+        'input': [step['body'] for step in steps if step['name'] in ('register', 'split')],
+        'expected': {'shared_code': shared, 'retained': retained['occurrence_id'],
+                     'relabeled': relabeled['occurrence_id']},
+        'actual': {'old_code_status': split['old_code_status'],
+                   'citations': split['citations'], 'citation_changes': relabel['manuscript']['citation_changes']},
+        'code_paths': ['citations/service.py', 'handoff/issue.py', 'handoff/archive.py'],
+        'oracle': '两处同字共用一号，只签过一处时拆分留旧号、另一处领新号，换号签发按现用号并列出实际换号',
+    }
+    print('CITATION_SCENARIO ' + json.dumps(evidence, ensure_ascii=False))
 
 
 def main(argv=None):
